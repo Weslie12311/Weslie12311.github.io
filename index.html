@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小福猩帮我选！</title>
+  <style>
+    :root {
+      --bg: #FFD699;
+      --card-bg: #fff0e0;
+      --text: #333333;
+      --text-muted: #666666;
+      --primary: #FFA726;
+      --primary-hover: #FF9800;
+      --shadow: rgba(0, 0, 0, 0.1);
+      --border: #e0e0e0;
+      --disabled: #bdbdbd;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1e1e;
+      --card-bg: #2d2d2d;
+      --bg-light-orange: #2d2d2d;
+      --text: #e0e0e0;
+      --text-muted: #b0b0b0;
+      --primary: #FF8C42;
+      --primary-hover: #ff9f5a;
+      --shadow: rgba(0, 0, 0, 0.3);
+      --border: #404040;
+      --disabled: #606060;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* 顶部栏 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      display: block;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s;
+    }
+    .logo:hover {
+      transform: scale(1.05);
+    }
+    .logo.easter-egg-gold {
+      animation: turnGold 1.5s ease-out;
+    }
+    @keyframes turnGold {
+      0% { filter: none; }
+      50% { filter: sepia(1) saturate(3) hue-rotate(15deg); }
+      100% { filter: none; }
+    }
+
+    .logo.bounce {
+      animation: bounce 0.6s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .logo.spin-fast {
+      animation: spin 0.15s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 随机选择时的浮动图（xiao.gif，平滑平移） */
+    .gorilla-float {
+      position: fixed;
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      z-index: 1000;
+      pointer-events: none;
+      transition: left 0.4s ease-in-out, top 0.4s ease-in-out;
+      transform: translate(-50%, -50%);
+    }
+
+    /* 页面左右两侧装饰 GIF（放大并靠近中央） */
+    .side-deco {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      padding: 80px 0 120px;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .side-deco.side-left {
+      left: calc(50% - 400px);
+    }
+    .side-deco.side-right {
+      right: calc(50% - 400px);
+    }
+    .side-deco img {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+    }
+
+    .title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .beijing-time {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .top-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px var(--shadow);
+      transition: background 0.2s, transform 0.2s;
+    }
+    .icon-btn:hover {
+      background: var(--primary);
+      color: white;
+      transform: scale(1.05);
+    }
+
+    .lang-select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* 输入区域 */
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px var(--shadow);
+      transition: background 0.3s;
+    }
+
+    /* 选项框列表 */
+    .options-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .options-list {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .option-item {
+      position: relative;
+    }
+    .option-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: var(--card-bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .option-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .option-input::placeholder {
+      color: var(--text-muted);
+    }
+    .option-input.highlight {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 167, 38, 0.3);
+    }
+    .btn-add-option {
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      border: 2px dashed var(--primary);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-add-option:hover:not(:disabled) {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-add-option:disabled {
+      border-color: var(--disabled);
+      color: var(--disabled);
+      cursor: not-allowed;
+    }
+
+    /* 随机选择按钮与结果 */
+    .action-row {
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .btn-primary {
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 12px var(--shadow);
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+    .btn-primary:disabled {
+      background: var(--disabled);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .result-box {
+      margin-top: 16px;
+      min-height: 56px;
+      padding: 16px 20px;
+      background: var(--bg);
+      border-radius: 12px;
+      border: 2px dashed var(--primary);
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-align: center;
+      color: var(--text);
+      transition: background 0.3s;
+    }
+    .result-box.rolling {
+      animation: pulse 0.2s ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    /* 结果弹层 */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .result-modal {
+      background: var(--card-bg);
+      padding: 32px 40px;
+      border-radius: 16px;
+      box-shadow: 0 12px 40px var(--shadow);
+      text-align: center;
+      max-width: 90%;
+    }
+    .result-modal .result-label {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .result-modal .result-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    .result-modal .result-close {
+      margin-top: 20px;
+      padding: 10px 24px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .result-modal .result-close:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 历史记录 */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .history-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+    .btn-secondary {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-secondary:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .history-list {
+      max-height: 200px;
+      overflow-y: auto;
+      list-style: none;
+    }
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .history-num {
+      color: var(--text-muted);
+      min-width: 24px;
+    }
+    .history-content {
+      flex: 1;
+      font-weight: 500;
+    }
+    .history-time {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* 底部趣味文字 */
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* 彩蛋：搞笑台词浮层 */
+    .easter-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 20px 28px;
+      background: var(--primary);
+      color: white;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      box-shadow: 0 8px 24px var(--shadow);
+      z-index: 1000;
+      animation: toastIn 0.3s ease-out, toastOut 0.3s ease-out 1.7s forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* 彩蛋：香蕉飘过 */
+    .banana-fly {
+      position: fixed;
+      font-size: 48px;
+      z-index: 999;
+      pointer-events: none;
+      animation: flyBanana 2s linear forwards;
+    }
+    @keyframes flyBanana {
+      0% {
+        left: -60px;
+        top: 50%;
+        transform: rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        left: 100%;
+        top: 30%;
+        transform: rotate(360deg);
+        opacity: 0.8;
+      }
+    }
+
+    /* 响应式：小屏隐藏或缩小侧边装饰 */
+    @media (max-width: 600px) {
+      .side-deco {
+        width: 100px;
+        padding: 60px 0 80px;
+      }
+      .side-deco.side-left {
+        left: calc(50% - 340px);
+      }
+      .side-deco.side-right {
+        right: calc(50% - 340px);
+      }
+      .side-deco img {
+        width: 80px;
+        height: 80px;
+      }
+    }
+    @media (max-width: 480px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+      }
+      .title {
+        font-size: 1.25rem;
+      }
+      .side-deco {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 左侧 2 个装饰 GIF -->
+  <div class="side-deco side-left" aria-hidden="true">
+    <img src="mmexport1772339031498.gif" alt="">
+    <img src="mmexport1772339010473.gif" alt="">
+  </div>
+  <!-- 右侧 2 个装饰 GIF -->
+  <div class="side-deco side-right" aria-hidden="true">
+    <img src="mmexport1772338964648.gif" alt="">
+    <img src="mmexport1772338957929.gif" alt="">
+  </div>
+
+  <div class="container">
+    <!-- 顶部栏 -->
+    <header class="header">
+      <div class="logo-area">
+        <img class="logo" id="logo" src="fuape.gif" alt="小福猩" title="小福猩">
+        <h1 class="title" id="pageTitle">小福猩帮我选！</h1>
+      </div>
+      <div class="header-right">
+        <div class="beijing-time" id="beijingTime"></div>
+        <div class="top-buttons">
+          <select class="lang-select" id="langSelect" aria-label="语言">
+            <option value="zh">中文</option>
+            <option value="en">EN</option>
+          </select>
+          <button class="icon-btn" id="themeBtn" aria-label="切换主题">🌙</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 输入区域 -->
+    <div class="card">
+      <div class="options-row">
+        <div class="options-list" id="optionsList"></div>
+        <button type="button" class="btn-add-option" id="addOptionBtn">添加选项</button>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-primary" id="pickBtn">随机选择</button>
+        <div class="result-box" id="resultBox"></div>
+      </div>
+    </div>
+
+    <!-- 历史记录 -->
+    <div class="card">
+      <div class="history-header">
+        <span class="history-title" id="historyTitle">历史记录</span>
+        <button class="btn-secondary" id="clearHistoryBtn">清空历史</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+
+    <!-- 底部 -->
+    <p class="footer" id="footerText">选不出来的时候，就让可爱的小福猩帮你吧！</p>
+  </div>
+
+  <script>
+    // ========== 多语言 ==========
+    const translations = {
+      zh: {
+        title: "小福猩帮我选！",
+        optionPlaceholder: "输入选项...",
+        addOption: "添加选项",
+        pickBtn: "随机选择",
+        picking: "选择中...",
+        resultLabel: "选中的是",
+        closeResult: "关闭",
+        maxOptions: "最多 9 个选项",
+        historyTitle: "历史记录",
+        clearHistory: "清空历史",
+        footer: "选不出来的时候，就让可爱的小福猩帮你吧！",
+        atLeast2: "至少输入2个选项",
+        atMost9: "最多输入9个选项，将从前9行中随机选择",
+        clearConfirm: "确定要清空所有历史记录吗？",
+        easterToast: "再点我就给你一根香蕉🍌",
+      },
+      en: {
+        title: "FuApe pick!",
+        optionPlaceholder: "Enter option...",
+        addOption: "Add option",
+        pickBtn: "Random Pick",
+        picking: "Picking...",
+        resultLabel: "Selected",
+        closeResult: "Close",
+        maxOptions: "At most 9 options",
+        historyTitle: "History",
+        clearHistory: "Clear History",
+        footer: "Can't decide? Let the gorilla help!",
+        atLeast2: "Enter at least 2 options",
+        atMost9: "At most 9 options. Will pick from the first 9 lines.",
+        clearConfirm: "Clear all history?",
+        easterToast: "One more click and I'll give you a banana 🍌",
+      },
+    };
+
+    let currentLang = localStorage.getItem("lang") || "zh";
+    let currentTheme = localStorage.getItem("theme") || "light";
+    let gorillaClickCount = 0;
+    let easterTimeout = null;
+
+    const STORAGE_HISTORY = "gorilla_picker_history";
+    const MAX_HISTORY = 20;
+    const ANIMATION_DURATION = 5000; // 约 5 秒
+    const EASTER_CLICKS = 3;
+    const MAX_OPTIONS = 9;
+
+    const optionsList = document.getElementById("optionsList");
+    const addOptionBtn = document.getElementById("addOptionBtn");
+    const pickBtn = document.getElementById("pickBtn");
+    const resultBox = document.getElementById("resultBox");
+    const historyList = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const langSelect = document.getElementById("langSelect");
+    const themeBtn = document.getElementById("themeBtn");
+    const logo = document.getElementById("logo");
+
+    // 创建单个选项框
+    function createOptionInput(placeholder) {
+      const wrap = document.createElement("div");
+      wrap.className = "option-item";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "option-input";
+      input.placeholder = placeholder;
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    // 添加一个选项框
+    function addOptionBox() {
+      const count = optionsList.querySelectorAll(".option-input").length;
+      if (count >= MAX_OPTIONS) {
+        showAlert(translations[currentLang].maxOptions);
+        return;
+      }
+      const placeholder = translations[currentLang].optionPlaceholder;
+      optionsList.appendChild(createOptionInput(placeholder));
+      updateAddOptionButton();
+    }
+
+    function updateAddOptionButton() {
+      const count = optionsList.querySelectorAll(".option-input").length;
+      addOptionBtn.disabled = count >= MAX_OPTIONS;
+    }
+
+    // 应用语言
+    function applyLang() {
+      const t = translations[currentLang];
+      document.getElementById("pageTitle").textContent = t.title;
+      addOptionBtn.textContent = t.addOption;
+      pickBtn.textContent = t.pickBtn;
+      document.getElementById("historyTitle").textContent = t.historyTitle;
+      clearHistoryBtn.textContent = t.clearHistory;
+      document.getElementById("footerText").textContent = t.footer;
+      langSelect.value = currentLang;
+      optionsList.querySelectorAll(".option-input").forEach((el) => {
+        el.placeholder = t.optionPlaceholder;
+      });
+      updateAddOptionButton();
+      updateBeijingTime();
+    }
+
+    // 应用主题
+    function applyTheme() {
+      if (currentTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        themeBtn.textContent = "☀️";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeBtn.textContent = "🌙";
+      }
+    }
+
+    // 获取有效选项（非空，对应 DOM 元素用于定位）
+    function getValidOptionsWithElements() {
+      const items = [];
+      optionsList.querySelectorAll(".option-input").forEach((input) => {
+        const val = input.value.trim();
+        if (val) {
+          const wrap = input.closest(".option-item");
+          items.push({ value: val, element: wrap });
+        }
+      });
+      return items;
+    }
+
+    function showAlert(msg) {
+      alert(msg);
+    }
+
+    // 结果弹层：不自动消失，需点击「关闭」或遮罩关闭
+    function showResultModal(text) {
+      const t = translations[currentLang];
+      const overlay = document.createElement("div");
+      overlay.className = "result-overlay";
+      overlay.innerHTML = `
+        <div class="result-modal">
+          <div class="result-label">${escapeHtml(t.resultLabel)}</div>
+          <div class="result-value">${escapeHtml(text)}</div>
+          <button type="button" class="result-close">${escapeHtml(t.closeResult)}</button>
+        </div>
+      `;
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay || e.target.classList.contains("result-close")) {
+          overlay.remove();
+        }
+      });
+      document.body.appendChild(overlay);
+    }
+
+    // 随机选择：猩猩依次跳转到各选项框，约 5 秒后弹出结果
+    function doPick() {
+      const items = getValidOptionsWithElements();
+
+      if (items.length < 2) {
+        showAlert(translations[currentLang].atLeast2);
+        return;
+      }
+
+      let options = items.map((x) => x.value);
+      if (items.length > MAX_OPTIONS) {
+        showAlert(translations[currentLang].atMost9);
+        items.length = MAX_OPTIONS;
+        options = items.map((x) => x.value);
+      }
+
+      const finalIndex = Math.floor(Math.random() * options.length);
+      const finalValue = options[finalIndex];
+
+      pickBtn.disabled = true;
+      pickBtn.textContent = translations[currentLang].picking;
+      resultBox.textContent = "";
+      resultBox.classList.add("rolling");
+
+      // 隐藏顶部 logo，使用 xiao.gif 做平滑平移动画（不跳动）
+      logo.style.visibility = "hidden";
+      const floatGorilla = document.createElement("img");
+      floatGorilla.className = "gorilla-float";
+      floatGorilla.src = "xiao.gif";
+      floatGorilla.alt = "小福猩";
+      floatGorilla.style.left = "0px";
+      floatGorilla.style.top = "0px";
+      document.body.appendChild(floatGorilla);
+
+      // 先移到第一个框的位置，避免闪在左上角
+      const firstRect = items[0].element.getBoundingClientRect();
+      floatGorilla.style.left = firstRect.left + firstRect.width / 2 + "px";
+      floatGorilla.style.top = firstRect.top + firstRect.height / 2 + "px";
+
+      const jumpCount = Math.max(15, Math.floor(ANIMATION_DURATION / 280));
+      const stepMs = ANIMATION_DURATION / jumpCount;
+      let step = 0;
+
+      // 去掉所有高亮
+      items.forEach(({ element }) => element.querySelector(".option-input").classList.remove("highlight"));
+
+      function jump() {
+        if (step >= jumpCount) {
+          // 最后一跳停在最终结果对应的框上
+          const lastItem = items[finalIndex];
+          const rect = lastItem.element.getBoundingClientRect();
+          floatGorilla.style.left = rect.left + rect.width / 2 + "px";
+          floatGorilla.style.top = rect.top + rect.height / 2 + "px";
+          lastItem.element.querySelector(".option-input").classList.add("highlight");
+
+          setTimeout(() => {
+            floatGorilla.remove();
+            logo.style.visibility = "";
+            resultBox.classList.remove("rolling");
+            resultBox.textContent = finalValue;
+            pickBtn.disabled = false;
+            pickBtn.textContent = translations[currentLang].pickBtn;
+            addToHistory(finalValue);
+            showResultModal(finalValue);
+            lastItem.element.querySelector(".option-input").classList.remove("highlight");
+          }, 400);
+          return;
+        }
+
+        const idx = step === jumpCount - 1 ? finalIndex : Math.floor(Math.random() * items.length);
+        const rect = items[idx].element.getBoundingClientRect();
+        floatGorilla.style.left = rect.left + rect.width / 2 + "px";
+        floatGorilla.style.top = rect.top + rect.height / 2 + "px";
+        step++;
+        setTimeout(jump, stepMs);
+      }
+
+      setTimeout(jump, stepMs);
+    }
+
+    // 历史记录
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_HISTORY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(arr) {
+      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(arr.slice(-MAX_HISTORY)));
+    }
+
+    function addToHistory(content) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      const hour = String(now.getHours()).padStart(2, "0");
+      const minute = String(now.getMinutes()).padStart(2, "0");
+      const second = String(now.getSeconds()).padStart(2, "0");
+      const dateTimeStr = `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+      const list = loadHistory();
+      list.push({ content, time: dateTimeStr });
+      const trimmed = list.slice(-MAX_HISTORY);
+      saveHistory(trimmed);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      historyList.innerHTML = list
+        .slice()
+        .reverse()
+        .map((item, i) => {
+          const num = list.length - i;
+          return `<li class="history-item"><span class="history-num">${num}.</span><span class="history-content">${escapeHtml(item.content)}</span><span class="history-time">${escapeHtml(item.time)}</span></li>`;
+        })
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function clearHistory() {
+      if (!confirm(translations[currentLang].clearConfirm)) return;
+      saveHistory([]);
+      renderHistory();
+    }
+
+    // 彩蛋：点击小福猩
+    function onLogoClick() {
+      gorillaClickCount++;
+      if (gorillaClickCount >= EASTER_CLICKS) {
+        gorillaClickCount = 0;
+        triggerEasterEgg();
+      }
+    }
+
+    function triggerEasterEgg() {
+      const t = translations[currentLang].easterToast;
+
+      // 1. 搞笑台词
+      if (easterTimeout) clearTimeout(easterTimeout);
+      const toast = document.createElement("div");
+      toast.className = "easter-toast";
+      toast.textContent = t;
+      document.body.appendChild(toast);
+      easterTimeout = setTimeout(() => {
+        toast.remove();
+      }, 2000);
+
+      // 2. 小福猩临时金色
+      logo.classList.add("easter-egg-gold");
+      setTimeout(() => logo.classList.remove("easter-egg-gold"), 1500);
+
+      // 3. 香蕉飘过
+      const banana = document.createElement("div");
+      banana.className = "banana-fly";
+      banana.textContent = "🍌";
+      banana.style.left = "-60px";
+      banana.style.top = "50%";
+      document.body.appendChild(banana);
+      setTimeout(() => banana.remove(), 2100);
+    }
+
+    // 事件绑定
+    addOptionBtn.addEventListener("click", addOptionBox);
+    pickBtn.addEventListener("click", doPick);
+    clearHistoryBtn.addEventListener("click", clearHistory);
+
+    langSelect.addEventListener("change", () => {
+      currentLang = langSelect.value;
+      localStorage.setItem("lang", currentLang);
+      applyLang();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      currentTheme = currentTheme === "light" ? "dark" : "light";
+      localStorage.setItem("theme", currentTheme);
+      applyTheme();
+    });
+
+    logo.addEventListener("click", onLogoClick);
+
+    // 顶部时间显示（东八区，含日期）
+    function updateBeijingTime() {
+      const el = document.getElementById("beijingTime");
+      if (!el) return;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
+      const timeStr = now.toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      el.textContent = dateStr + " " + timeStr;
+    }
+
+    // 初始化：默认 2 个选项框
+    const t0 = translations[currentLang].optionPlaceholder;
+    optionsList.appendChild(createOptionInput(t0));
+    optionsList.appendChild(createOptionInput(t0));
+    updateAddOptionButton();
+    applyLang();
+    applyTheme();
+    renderHistory();
+    updateBeijingTime();
+    setInterval(updateBeijingTime, 1000);
+  </script>
+</body>
+</html>
